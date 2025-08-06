@@ -1,0 +1,72 @@
+#Users tables:
+
+CREATE TABLE users (
+    user_id INT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(100),
+    email VARCHAR(100),
+    location VARCHAR(100)
+);
+
+#Activity Types Table:
+
+CREATE TABLE activity_types (
+    activity_id INT PRIMARY KEY AUTO_INCREMENT,
+    activity_name VARCHAR(100),
+    unit VARCHAR(50), -- e.g., km, kWh, kg
+    emission_factor FLOAT -- kg CO₂ per unit
+);
+
+ User Activities Table:
+
+CREATE TABLE user_activities (
+    log_id INT PRIMARY KEY AUTO_INCREMENT,
+    user_id INT,
+    activity_id INT,
+    quantity FLOAT,
+    activity_date DATE,
+    FOREIGN KEY (user_id) REFERENCES users(user_id),
+    FOREIGN KEY (activity_id) REFERENCES activity_types(activity_id)
+);
+
+#Emissions View:
+
+CREATE VIEW emissions_summary AS
+SELECT 
+    ua.user_id,
+    u.name,
+    ua.activity_id,
+    at.activity_name,
+    ua.quantity,
+    at.emission_factor,
+    (ua.quantity * at.emission_factor) AS total_emission,
+    ua.activity_date
+FROM user_activities ua
+JOIN users u ON ua.user_id = u.user_id
+JOIN activity_types at ON ua.activity_id = at.activity_id;
+
+# Sample Queries:
+
+#Total Emissions by User
+
+SELECT 
+    user_id, 
+    name, 
+    SUM(quantity * emission_factor) AS total_emissions
+FROM emissions_summary
+GROUP BY user_id, name;
+
+#Emissions by Activity Type:
+
+SELECT 
+    activity_name, 
+    SUM(quantity * emission_factor) AS total_emissions
+FROM emissions_summary
+GROUP BY activity_name;
+
+#Monthly Emissions Trend:
+
+SELECT 
+    MONTH(activity_date) AS month,
+    SUM(quantity * emission_factor) AS monthly_emissions
+FROM emissions_summary
+GROUP BY MONTH(activity_date);
